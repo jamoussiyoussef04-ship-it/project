@@ -20,7 +20,7 @@
             <span>GREEN TUNISIA</span>
         </a>
         <h1 class="login-title">Connexion</h1>
-        <p class="login-subtitle">Accédez à votre espace d’administration</p>
+        <p class="login-subtitle">Connectez-vous à votre compte GREEN TUNISIA</p>
         <?php if ($error): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="/?page=login">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -42,6 +42,7 @@
                 <span>Se connecter</span>
                 <i class="bi bi-arrow-right"></i>
             </button>
+            <p class="login-footer-text mt-4"><a href="/?page=partenaires">Découvrir nos partenaires</a></p>
         </form>
     </section>
 </main>

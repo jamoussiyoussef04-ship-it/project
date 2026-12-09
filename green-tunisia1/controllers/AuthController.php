@@ -13,7 +13,7 @@ class AuthController
     public function loginForm(): void
     {
         if (!empty($_SESSION['user_id'])) {
-            redirect('/?page=dashboard');
+            redirect(is_admin() ? '/?page=dashboard' : '/?page=partenaires');
         }
         require __DIR__ . '/../views/auth/login.php';
     }
@@ -41,7 +41,7 @@ class AuthController
         $_SESSION['role'] = $user['nom_role'];
         $_SESSION['role_id'] = (int) $user['id_role'];
         $this->activites->create((int) $user['id_user'], 'Connexion au système');
-        redirect('/?page=dashboard');
+        redirect(is_admin() ? '/?page=dashboard' : '/?page=partenaires');
     }
 
     public function logout(): void
@@ -70,7 +70,7 @@ class AuthController
         $this->requireLogin();
         if (!is_admin()) {
             flash('error', "Accès réservé aux administrateurs.");
-            redirect('/?page=profil');
+            redirect('/?page=partenaires');
         }
     }
 

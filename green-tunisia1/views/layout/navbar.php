@@ -7,6 +7,7 @@
             <i class="bi bi-list"></i>
         </button>
     </div>
+    <?php if (is_admin()): ?>
     <div class="navbar-search-wrapper">
         <form action="/?page=users" method="get" class="d-flex w-100">
             <input type="hidden" name="page" value="users">
@@ -14,6 +15,7 @@
             <button class="navbar-search-btn" type="submit" aria-label="Rechercher"><i class="bi bi-search"></i></button>
         </form>
     </div>
+    <?php endif; ?>
     <div class="navbar-actions">
         <div class="dropdown">
             <button class="navbar-profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="profile-dropdown">

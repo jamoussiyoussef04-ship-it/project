@@ -9,6 +9,13 @@
 - `public/` : point d'entrée web et initialisation
 - `template/` : source du thème Spark Admin
 
+## Partenaires et conventions
+
+- L’espace public de découverte est disponible sans connexion à l’accueil (`/?page=partenaires`) et via `/?page=conventions`.
+- Les administrateurs gèrent ces données depuis `/?page=gestion_partenaires` et `/?page=gestion_conventions`.
+- Les pages de gestion s’appuient sur les tables existantes `partenaire` et `convention`. Un partenaire associé à une convention ne peut pas être supprimé.
+- Après connexion, les utilisateurs non-administrateurs sont dirigés vers la découverte des partenaires; les fonctions d’administration restent réservées aux administrateurs.
+
 ## Installation XAMPP
 
 1. Importer `db.txt` dans phpMyAdmin pour créer `green_tunisia` et son schéma.

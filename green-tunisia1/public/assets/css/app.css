@@ -57,3 +57,129 @@
     border: 0;
     border-radius: var(--radius-lg);
 }
+
+.front-office {
+    min-height: 100vh;
+    background: #f7faf8;
+}
+
+.front-nav {
+    min-height: 76px;
+    background: #fff;
+    border-bottom: 1px solid #e7eee9;
+}
+
+.front-brand {
+    color: #14532d;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-decoration: none;
+}
+
+.front-brand i {
+    margin-right: .4rem;
+}
+
+.front-nav .nav-link {
+    color: #52635a;
+    font-weight: 600;
+}
+
+.front-nav .nav-link.active,
+.front-nav .nav-link:hover {
+    color: #14532d;
+}
+
+.front-hero {
+    padding: clamp(2rem, 6vw, 4rem);
+    border-radius: 1.25rem;
+    color: #fff;
+    background: linear-gradient(120deg, #14532d, #237044);
+}
+
+.front-hero h1 {
+    margin: .5rem 0;
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    font-weight: 800;
+}
+
+.front-hero p {
+    max-width: 650px;
+    margin-bottom: 1.5rem;
+    color: rgba(255, 255, 255, .82);
+}
+
+.front-eyebrow {
+    color: #bbf7d0;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .14em;
+}
+
+.front-hero .btn-success {
+    color: #14532d;
+    background: #fff;
+    border-color: #fff;
+}
+
+.front-hero .btn-success:hover {
+    color: #fff;
+    background: transparent;
+}
+
+.partner-card,
+.convention-card {
+    border: 1px solid #e7eee9;
+    border-radius: 1rem;
+    box-shadow: 0 8px 24px rgba(20, 83, 45, .04);
+}
+
+.partner-icon,
+.convention-icon {
+    color: #237044;
+    font-size: 1.7rem;
+}
+
+.partner-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 14px;
+    background: #e9f5ed;
+}
+
+.partner-contact {
+    display: block;
+    margin-top: .5rem;
+    color: #52635a;
+    font-size: .9rem;
+    text-decoration: none;
+}
+
+.partner-contact:hover {
+    color: #14532d;
+}
+
+.front-empty {
+    padding: 3rem 1rem;
+    border: 1px dashed #cbd9cf;
+    border-radius: 1rem;
+    background: #fff;
+    text-align: center;
+}
+
+.front-empty > i {
+    display: block;
+    margin-bottom: .75rem;
+    color: #237044;
+    font-size: 2rem;
+}
+
+.front-footer {
+    padding: 1.5rem 0;
+    border-top: 1px solid #e7eee9;
+    color: #68776e;
+    background: #fff;
+    font-size: .875rem;
+}

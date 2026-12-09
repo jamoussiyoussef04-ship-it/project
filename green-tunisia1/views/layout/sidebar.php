@@ -1,9 +1,10 @@
 <aside class="sidebar-wrapper" id="sidebar">
-    <a href="/?page=dashboard" class="sidebar-brand">
+    <a href="<?= is_admin() ? '/?page=dashboard' : '/?page=partenaires' ?>" class="sidebar-brand">
         <i class="bi bi-leaf-fill"></i>
         <span>GREEN TUNISIA</span>
     </a>
     <div class="flex-grow-1 overflow-y-auto">
+        <?php if (is_admin()): ?>
         <div class="sidebar-menu-section">
             <div class="sidebar-menu-title">Administration</div>
             <ul class="sidebar-menu-list">
@@ -27,8 +28,27 @@
                         <i class="bi bi-bar-chart-fill"></i><span>Statistiques</span>
                     </a>
                 </li>
+                <li class="sidebar-menu-item">
+                    <a href="/?page=gestion_partenaires" class="sidebar-menu-link <?= $activePage === 'partenaires' ? 'active' : '' ?>">
+                        <i class="bi bi-buildings"></i><span>Partenaires</span>
+                    </a>
+                </li>
+                <li class="sidebar-menu-item">
+                    <a href="/?page=gestion_conventions" class="sidebar-menu-link <?= $activePage === 'conventions' ? 'active' : '' ?>">
+                        <i class="bi bi-file-earmark-text"></i><span>Conventions</span>
+                    </a>
+                </li>
             </ul>
         </div>
+        <?php else: ?>
+        <div class="sidebar-menu-section">
+            <div class="sidebar-menu-title">Espace public</div>
+            <ul class="sidebar-menu-list">
+                <li class="sidebar-menu-item"><a href="/?page=partenaires" class="sidebar-menu-link"><i class="bi bi-buildings"></i><span>Partenaires</span></a></li>
+                <li class="sidebar-menu-item"><a href="/?page=conventions" class="sidebar-menu-link"><i class="bi bi-file-earmark-text"></i><span>Conventions</span></a></li>
+            </ul>
+        </div>
+        <?php endif; ?>
     </div>
     <div class="sidebar-profile">
         <img src="/assets/images/avatar.png" alt="" class="sidebar-profile-img">
