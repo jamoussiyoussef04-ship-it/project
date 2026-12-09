@@ -1,0 +1,118 @@
+-- =====================================================================
+-- Green Tunisia : schéma commun aux 4 modules (base unique `green_tunisia`)
+-- À importer dans phpMyAdmin (onglet Importer). Sans danger : les tables
+-- existantes (article, categorie...) et leurs données ne sont PAS touchées.
+-- Syntaxe compatible MariaDB (XAMPP).
+-- =====================================================================
+CREATE DATABASE IF NOT EXISTS green_tunisia CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE green_tunisia;
+
+-- ---------- Étudiant 1 : Articles / Catégories ----------
+CREATE TABLE IF NOT EXISTS categorie (
+    id_categorie INT AUTO_INCREMENT PRIMARY KEY,
+    nom          VARCHAR(100) NOT NULL,
+    description  TEXT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS article (
+    id_article       INT AUTO_INCREMENT PRIMARY KEY,
+    titre            VARCHAR(255) NOT NULL,
+    contenu          TEXT NOT NULL,
+    date_publication DATE NOT NULL,
+    image            VARCHAR(255) NULL,
+    id_categorie     INT NOT NULL,
+    FOREIGN KEY (id_categorie) REFERENCES categorie(id_categorie)
+) ENGINE=InnoDB;
+
+-- ---------- Étudiant 1 : avis, commentaires, vues ----------
+ALTER TABLE article ADD COLUMN IF NOT EXISTS vues INT NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS avis (
+    id_avis    INT AUTO_INCREMENT PRIMARY KEY,
+    id_article INT NOT NULL,
+    visiteur   CHAR(32) NOT NULL,
+    note       TINYINT NOT NULL CHECK (note BETWEEN 1 AND 5),
+    UNIQUE KEY uq_avis (id_article, visiteur),
+    FOREIGN KEY (id_article) REFERENCES article(id_article) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS commentaire (
+    id_commentaire   INT AUTO_INCREMENT PRIMARY KEY,
+    id_article       INT NOT NULL,
+    auteur           VARCHAR(60) NOT NULL,
+    contenu          VARCHAR(1000) NOT NULL,
+    date_commentaire DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_article) REFERENCES article(id_article) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------- Étudiants 2 et 3 : Bénévoles / Campagnes / Participations ----------
+CREATE TABLE IF NOT EXISTS benevole (
+    id_benevole  INT AUTO_INCREMENT PRIMARY KEY,
+    nom          VARCHAR(100) NOT NULL,
+    prenom       VARCHAR(100) NOT NULL,
+    email        VARCHAR(150) NOT NULL UNIQUE,
+    telephone    VARCHAR(20) NULL,
+    mot_de_passe VARCHAR(255) NULL
+) ENGINE=InnoDB;
+-- Si la table existait déjà : le mot de passe doit être facultatif
+-- (les bénévoles créés par le module Campagnes n'en ont pas).
+ALTER TABLE benevole ADD COLUMN IF NOT EXISTS mot_de_passe VARCHAR(255) NULL;
+ALTER TABLE benevole MODIFY mot_de_passe VARCHAR(255) NULL;
+ALTER TABLE benevole MODIFY telephone VARCHAR(20) NULL;
+
+CREATE TABLE IF NOT EXISTS campagne (
+    id_campagne   INT AUTO_INCREMENT PRIMARY KEY,
+    titre         VARCHAR(255) NOT NULL,
+    description   TEXT NOT NULL,
+    `date`        DATE NOT NULL,
+    lieu          VARCHAR(255) NOT NULL,
+    objectif      VARCHAR(255) NOT NULL,
+    type_campagne ENUM('Nettoyage','Plantation','Sensibilisation') NOT NULL DEFAULT 'Nettoyage',
+    capacite_max  INT NOT NULL DEFAULT 30,
+    statut        ENUM('Planifiee','En cours','Terminee','Annulee') NOT NULL DEFAULT 'Planifiee'
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS participation (
+    id_participation INT AUTO_INCREMENT PRIMARY KEY,
+    id_campagne      INT NOT NULL,
+    id_benevole      INT NOT NULL,
+    date_inscription DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    statut           ENUM('En attente','Confirmee','Annulee') NOT NULL DEFAULT 'Confirmee',
+    commentaire      TEXT NULL,
+    UNIQUE KEY uq_campagne_benevole (id_campagne, id_benevole),
+    FOREIGN KEY (id_campagne) REFERENCES campagne(id_campagne) ON DELETE CASCADE,
+    FOREIGN KEY (id_benevole) REFERENCES benevole(id_benevole) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- ---------- Étudiant 4 : Dons / Donateurs / Partenaires / Conventions ----------
+CREATE TABLE IF NOT EXISTS donateur (
+    id_donateur INT AUTO_INCREMENT PRIMARY KEY,
+    nom         VARCHAR(100) NOT NULL,
+    email       VARCHAR(150) NOT NULL,
+    telephone   VARCHAR(20) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS partenaire (
+    id_partenaire INT AUTO_INCREMENT PRIMARY KEY,
+    nom           VARCHAR(100) NOT NULL,
+    email         VARCHAR(150) NOT NULL,
+    telephone     VARCHAR(20) NOT NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS don (
+    id_don      INT AUTO_INCREMENT PRIMARY KEY,
+    montant     DECIMAL(10,2) NOT NULL,
+    date_don    DATE NOT NULL,
+    type_don    VARCHAR(30) NOT NULL,          -- Financier / Matériel / Nature
+    id_donateur INT NOT NULL,
+    FOREIGN KEY (id_donateur) REFERENCES donateur(id_donateur)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS convention (
+    id_convention INT AUTO_INCREMENT PRIMARY KEY,
+    date_debut    DATE NOT NULL,
+    date_fin      DATE NOT NULL,
+    description   TEXT NOT NULL,
+    id_partenaire INT NOT NULL,
+    FOREIGN KEY (id_partenaire) REFERENCES partenaire(id_partenaire)
+) ENGINE=InnoDB;
