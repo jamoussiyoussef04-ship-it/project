@@ -9,6 +9,9 @@
     <link rel="stylesheet" href="/assets/libs/bootstrap-icons/bootstrap-icons.css">
     <link rel="stylesheet" href="/assets/css/main.css">
     <link rel="stylesheet" href="/assets/css/app.css">
+    <?php if (!empty($pageStylesheet)): ?>
+        <link rel="stylesheet" href="<?= e($pageStylesheet) ?>">
+    <?php endif; ?>
 </head>
 <body class="front-office">
 <nav class="front-nav navbar navbar-expand-lg">
@@ -21,6 +24,7 @@
             <div class="navbar-nav ms-lg-4">
                 <a class="nav-link <?= $activePage === 'partenaires' ? 'active' : '' ?>" href="/?page=partenaires">Partenaires</a>
                 <a class="nav-link <?= $activePage === 'conventions' ? 'active' : '' ?>" href="/?page=conventions">Conventions</a>
+                <a class="nav-link <?= $activePage === 'chatbot' ? 'active' : '' ?>" href="/?page=chatbot">GREEN AI</a>
             </div>
             <div class="navbar-nav ms-auto align-items-lg-center">
                 <?php if (!empty($_SESSION['user_id'])): ?>

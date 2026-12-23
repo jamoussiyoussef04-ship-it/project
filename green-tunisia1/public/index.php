@@ -13,6 +13,7 @@ $roleController = new RoleController($pdo, $roles, $activites);
 $statistiqueController = new StatistiqueController($pdo, $utilisateurs, $activites);
 $partenaireController = new PartenaireController(new Partenaire($pdo), $activites);
 $conventionController = new ConventionController(new Convention($pdo), new Partenaire($pdo), $activites);
+$chatbotController = new ChatbotController(new ChatConversation($pdo));
 
 $defaultPage = !empty($_SESSION['user_id']) && is_admin() ? 'dashboard' : 'partenaires';
 $page = (string) ($_GET['page'] ?? $defaultPage);
@@ -25,7 +26,7 @@ if ($page === 'logout') {
     $auth->logout();
 }
 
-$publicPages = ['login', 'partenaires', 'conventions'];
+$publicPages = ['login', 'partenaires', 'conventions', 'chatbot', 'chatbot_api'];
 if (!in_array($page, $publicPages, true)) {
     $auth->requireLogin();
 }
@@ -39,6 +40,12 @@ if (in_array($page, $adminPages, true)) {
 }
 
 switch ($page) {
+    case 'chatbot':
+        $chatbotController->index();
+        break;
+    case 'chatbot_api':
+        $chatbotController->respond();
+        break;
     case 'login':
         $auth->loginForm();
         break;

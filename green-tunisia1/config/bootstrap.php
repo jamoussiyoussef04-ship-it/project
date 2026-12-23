@@ -26,12 +26,15 @@ require_once __DIR__ . '/../models/Role.php';
 require_once __DIR__ . '/../models/Activite.php';
 require_once __DIR__ . '/../models/Partenaire.php';
 require_once __DIR__ . '/../models/Convention.php';
+require_once __DIR__ . '/../models/ChatConversation.php';
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../controllers/UtilisateurController.php';
 require_once __DIR__ . '/../controllers/RoleController.php';
 require_once __DIR__ . '/../controllers/StatistiqueController.php';
 require_once __DIR__ . '/../controllers/PartenaireController.php';
 require_once __DIR__ . '/../controllers/ConventionController.php';
+require_once __DIR__ . '/../controllers/ChatbotController.php';
+require_once __DIR__ . '/../services/AIService.php';
 
 function csrf_token(): string
 {
