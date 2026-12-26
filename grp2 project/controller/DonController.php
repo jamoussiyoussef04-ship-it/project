@@ -16,6 +16,47 @@ class DonController
         return $stmt->fetchAll();
     }
 
+    public function getMeilleursDonateurs(int $limit = 5): array
+    {
+        $db = Config::getConnexion();
+        $sql = "SELECT dn.id_donateur,
+                       dn.nom AS nom_donateur,
+                       dn.email AS email_donateur,
+                       COUNT(d.id_don) AS nombre_dons,
+                       SUM(d.montant) AS total_montant
+                FROM donateur dn
+                JOIN don d ON dn.id_donateur = d.id_donateur
+                GROUP BY dn.id_donateur, dn.nom, dn.email
+                ORDER BY total_montant DESC
+                LIMIT :lim";
+        $stmt = $db->prepare($sql);
+        $stmt->bindValue(':lim', $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function getBadgeDonateur(float $totalMontant): array
+    {
+        if ($totalMontant >= 500) {
+            return [
+                'label' => 'Gardien de la Forêt',
+                'badge_class' => 'bg-success text-white'
+            ];
+        }
+
+        if ($totalMontant >= 100) {
+            return [
+                'label' => 'Jeune Pousse',
+                'badge_class' => 'bg-info text-dark'
+            ];
+        }
+
+        return [
+            'label' => 'Graine Verte',
+            'badge_class' => 'bg-warning text-dark'
+        ];
+    }
+
     public function getDonById(int $id): ?array
     {
         $db = Config::getConnexion();

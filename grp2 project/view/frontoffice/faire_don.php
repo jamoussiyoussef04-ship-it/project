@@ -16,14 +16,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $type_don = trim($_POST['type_don'] ?? '');
     $date_don = date('Y-m-d');
 
-    // 1. Validation des champs donateur + don côté serveur (PHP)
     $errorsDonateur = $donateurCtrl->validerDonnees($nom, $email, $telephone);
-    // On passe temporairement id_donateur = 1 pour valider montant/date/type
     $errorsDon = $donCtrl->validerDonnees($montant, $date_don, $type_don, 1);
     $errors = array_merge($errorsDonateur, $errorsDon);
 
     if (empty($errors)) {
-        // 2. Vérifier si le donateur existe déjà par email
         $existingDonateur = $donateurCtrl->getDonateurByEmail($email);
 
         if ($existingDonateur) {
@@ -34,7 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($id_donateur > 0) {
-            // 3. Enregistrer le don lié au donateur
             $don = new Don(null, (float) $montant, $date_don, $type_don, $id_donateur);
             if ($donCtrl->ajouterDon($don)) {
                 $successMessage = "Merci " . htmlspecialchars($nom) . " ! Votre don de " .
@@ -48,76 +44,130 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+$meilleursDonateurs = $donCtrl->getMeilleursDonateurs(5);
+$active = 'don';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Faire un Don - Green Tunisia Association</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="../assets/images/favicon.ico">
     <link rel="stylesheet" href="../assets/libs/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="../assets/libs/bootstrap-icons/bootstrap-icons.css">
-    <link rel="stylesheet" href="../assets/css/main.css">
     <link rel="stylesheet" href="../assets/css/custom.css">
 </head>
 <body>
-    <?php $active = 'don'; include __DIR__ . '/_navbar.php'; ?>
-    <div class="container pb-5">
-        <div class="hero">
-            <h1>Soutenir <span class="accent">Green Tunisia</span> Association</h1>
-            <p>Vos contributions (financières, matérielles ou en nature) financent directement nos campagnes écologiques, la protection de l'environnement et les actions de nos bénévoles sur le terrain.</p>
+    <?php require_once __DIR__ . '/_navbar.php'; ?>
+
+    <div class="container my-4" style="max-width: 820px;">
+        <h1 class="mb-3">Soutenir Green Tunisia Association</h1>
+
+        <div class="alert alert-success">
+            <h2 class="h5">Pourquoi faire un don ?</h2>
+            <p class="mb-0">
+                Vos contributions (financières, matérielles ou en nature) financent directement nos campagnes écologiques,
+                la protection de l'environnement et les actions de nos bénévoles sur le terrain.
+            </p>
         </div>
-        <div class="row justify-content-center"><div class="col-lg-8">
-    <?php if (!empty($successMessage)): ?>
-        <div class="alert-custom alert-custom-success"><?= $successMessage ?></div>
-    <?php endif; ?>
 
-    <?php if (!empty($errors)): ?>
-        <div class="alert-custom alert-custom-danger">
-            <ul>
-                <?php foreach ($errors as $err): ?>
-                    <li><?= htmlspecialchars($err) ?></li>
-                <?php endforeach; ?>
-            </ul>
+        <div class="card border-light shadow-sm p-4 mb-4">
+            <h2 class="h5 mb-3">Meilleurs Donateurs</h2>
+            <?php if (empty($meilleursDonateurs)): ?>
+                <p class="text-muted mb-0">Aucun don enregistré pour le moment. Soyez le premier donateur !</p>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Rang</th>
+                                <th>Nom du donateur</th>
+                                <th>Badge</th>
+                                <th class="text-end">Montant total donné</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($meilleursDonateurs as $index => $top): ?>
+                                <?php
+                                $total = (float) $top['total_montant'];
+                                $badge = $donCtrl->getBadgeDonateur($total);
+                                ?>
+                                <tr>
+                                    <td>#<?= $index + 1 ?></td>
+                                    <td class="fw-semibold"><?= htmlspecialchars($top['nom_donateur']) ?></td>
+                                    <td>
+                                        <span class="badge <?= $badge['badge_class'] ?>">
+                                            <?= htmlspecialchars($badge['label']) ?>
+                                        </span>
+                                    </td>
+                                    <td class="text-end fw-bold text-success">
+                                        <?= htmlspecialchars(number_format($total, 2)) ?> TND
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
         </div>
-    <?php endif; ?>
 
-    <div id="js-errors" class="alert-custom alert-custom-danger" style="display:none;"></div>
+        <?php if (!empty($successMessage)): ?>
+            <div class="alert alert-success"><?= $successMessage ?></div>
+        <?php endif; ?>
 
-    <div class="card">
-    <form id="frontDonForm" method="POST" action="" class="form-stack wide">
-        <h3 class="h5 mt-3">Vos coordonnées</h3>
+        <?php if (!empty($errors)): ?>
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    <?php foreach ($errors as $err): ?>
+                        <li><?= htmlspecialchars($err) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
 
-        <label class="form-label-custom" for="nom">Nom complet :</label>
-        <input class="form-control-custom" type="text" id="nom" name="nom" value="<?= htmlspecialchars($_POST['nom'] ?? '') ?>" required>
+        <div id="js-errors" class="alert alert-danger" style="display:none;"></div>
 
-        <label class="form-label-custom" for="email">Adresse email :</label>
-        <input class="form-control-custom" type="email" id="email" name="email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
+        <div class="card border-light shadow-sm p-4">
+            <form id="frontDonForm" method="POST" action="" class="d-flex flex-column gap-3">
+                <h3 class="h5 mb-0">Vos coordonnées</h3>
 
-        <label class="form-label-custom" for="telephone">Téléphone (8 chiffres) :</label>
-        <input class="form-control-custom" type="text" id="telephone" name="telephone" value="<?= htmlspecialchars($_POST['telephone'] ?? '') ?>" required>
+                <div>
+                    <label for="nom" class="form-label">Nom complet :</label>
+                    <input type="text" class="form-control" id="nom" name="nom" value="<?= htmlspecialchars($_POST['nom'] ?? '') ?>" required>
+                </div>
 
-        <h3 class="h5 mt-3">Détails du don</h3>
+                <div>
+                    <label for="email" class="form-label">Adresse email :</label>
+                    <input type="email" class="form-control" id="email" name="email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" required>
+                </div>
 
-        <label class="form-label-custom" for="type_don">Type de don :</label>
-        <?php $selectedType = $_POST['type_don'] ?? 'Financier'; ?>
-        <select class="form-select-custom" id="type_don" name="type_don" required>
-            <option value="Financier" <?= $selectedType === 'Financier' ? 'selected' : '' ?>>Financier</option>
-            <option value="Matériel" <?= $selectedType === 'Matériel' ? 'selected' : '' ?>>Matériel</option>
-            <option value="Nature" <?= $selectedType === 'Nature' ? 'selected' : '' ?>>Nature</option>
-        </select>
+                <div>
+                    <label for="telephone" class="form-label">Téléphone (8 chiffres) :</label>
+                    <input type="text" class="form-control" id="telephone" name="telephone" value="<?= htmlspecialchars($_POST['telephone'] ?? '') ?>" required>
+                </div>
 
-        <label class="form-label-custom" for="montant">Montant (TND) :</label>
-        <input class="form-control-custom" type="number" step="0.01" min="0.01" id="montant" name="montant" value="<?= htmlspecialchars($_POST['montant'] ?? '') ?>" required>
+                <h3 class="h5 mb-0 mt-2">Détails du don</h3>
 
-        <div class="actions"><button type="submit" class="btn-custom btn-custom-primary btn-custom-lg"><i class="bi bi-heart-fill"></i> Valider mon don</button></div>
-    </form>
+                <div>
+                    <label for="type_don" class="form-label">Type de don :</label>
+                    <?php $selectedType = $_POST['type_don'] ?? 'Financier'; ?>
+                    <select class="form-select" id="type_don" name="type_don" required>
+                        <option value="Financier" <?= $selectedType === 'Financier' ? 'selected' : '' ?>>Financier</option>
+                        <option value="Matériel" <?= $selectedType === 'Matériel' ? 'selected' : '' ?>>Matériel</option>
+                        <option value="Nature" <?= $selectedType === 'Nature' ? 'selected' : '' ?>>Nature</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="montant" class="form-label">Montant (TND) :</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control" id="montant" name="montant" value="<?= htmlspecialchars($_POST['montant'] ?? '') ?>" required>
+                </div>
+
+                <button type="submit" class="btn btn-success">Valider mon don</button>
+            </form>
+        </div>
     </div>
-        </div></div>
-    </div>
-
-    <script src="../assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
 
     <script>
         document.getElementById('frontDonForm').addEventListener('submit', function(e) {
@@ -154,6 +204,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         });
     </script>
-
+    <script src="../assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

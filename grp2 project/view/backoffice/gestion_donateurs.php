@@ -55,129 +55,127 @@ if (isset($_GET['msg'])) {
 }
 
 $donateurs = $controller->afficherDonateurs();
+
+$pageTitle = "Gestion des Donateurs";
+$pageSubtitle = "Consulter et gérer la liste des donateurs de l'association.";
+require_once __DIR__ . '/layout/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <title>Back Office - Gestion des Donateurs</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="../assets/images/favicon.ico">
-    <link rel="stylesheet" href="../assets/libs/bootstrap/css/bootstrap.min.css">
-    <link rel="stylesheet" href="../assets/libs/bootstrap-icons/bootstrap-icons.css">
-    <link rel="stylesheet" href="../assets/css/main.css">
-    <link rel="stylesheet" href="../assets/css/custom.css">
-</head>
-<body>
-    <?php $active = 'donateurs'; include __DIR__ . '/_sidebar.php'; ?>
-    <main class="main-wrapper">
-        <div class="page-header">
-            <div>
-                <h1 class="page-title">Gestion des donateurs</h1>
-                <p class="page-subtitle">Ajoutez, modifiez ou supprimez des donateurs.</p>
+
+<?php if (!empty($successMessage)): ?>
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><?= htmlspecialchars($successMessage) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+<?php endif; ?>
+
+<?php if (!empty($errors)): ?>
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            <?php foreach ($errors as $err): ?>
+                <li><?= htmlspecialchars($err) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    </div>
+<?php endif; ?>
+
+<div id="js-errors" class="alert alert-danger" style="display:none;"></div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-light shadow-sm p-4">
+            <h5 class="mb-3"><?= $donateurToEdit ? 'Modifier le donateur' : 'Nouveau donateur' ?></h5>
+            <form id="donateurForm" method="POST" action="">
+                <input type="hidden" name="id_donateur" value="<?= htmlspecialchars($donateurToEdit['id_donateur'] ?? '') ?>">
+
+                <div class="mb-3">
+                    <label for="nom" class="form-label">Nom complet</label>
+                    <input type="text" class="form-control" id="nom" name="nom" value="<?= htmlspecialchars($donateurToEdit['nom'] ?? ($_POST['nom'] ?? '')) ?>" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" class="form-control" id="email" name="email" value="<?= htmlspecialchars($donateurToEdit['email'] ?? ($_POST['email'] ?? '')) ?>" required>
+                </div>
+
+                <div class="mb-3">
+                    <label for="telephone" class="form-label">Téléphone (8 chiffres)</label>
+                    <input type="text" class="form-control" id="telephone" name="telephone" value="<?= htmlspecialchars($donateurToEdit['telephone'] ?? ($_POST['telephone'] ?? '')) ?>" required>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-save me-1"></i> <?= $donateurToEdit ? 'Mettre à jour' : 'Ajouter' ?>
+                    </button>
+                    <?php if ($donateurToEdit): ?>
+                        <a href="gestion_donateurs.php" class="btn btn-outline-secondary">Annuler</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-light shadow-sm p-4">
+            <h5 class="mb-3">Liste des donateurs</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nom</th>
+                            <th>Email</th>
+                            <th>Téléphone</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($donateurs)): ?>
+                            <tr><td colspan="5" class="text-center text-muted">Aucun donateur enregistré.</td></tr>
+                        <?php else: ?>
+                            <?php foreach ($donateurs as $dn): ?>
+                                <tr>
+                                    <td>#<?= htmlspecialchars($dn['id_donateur']) ?></td>
+                                    <td class="fw-semibold"><?= htmlspecialchars($dn['nom']) ?></td>
+                                    <td><?= htmlspecialchars($dn['email']) ?></td>
+                                    <td><?= htmlspecialchars($dn['telephone']) ?></td>
+                                    <td class="text-end">
+                                        <a href="gestion_donateurs.php?edit=<?= $dn['id_donateur'] ?>" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="gestion_donateurs.php?delete=<?= $dn['id_donateur'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer ce donateur et ses dons associés ?');">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
             </div>
-            <button type="button" class="btn-custom btn-custom-light d-xl-none" onclick="document.querySelector('.sidebar-wrapper').classList.toggle('show')"><i class="bi bi-list"></i></button>
-        </div>
-
-    <?php if (!empty($successMessage)): ?>
-        <div class="alert-custom alert-custom-success"><?= htmlspecialchars($successMessage) ?></div>
-    <?php endif; ?>
-
-    <?php if (!empty($errors)): ?>
-        <div class="alert-custom alert-custom-danger">
-            <ul>
-                <?php foreach ($errors as $err): ?>
-                    <li><?= htmlspecialchars($err) ?></li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    <?php endif; ?>
-
-    <div id="js-errors" class="alert-custom alert-custom-danger" style="display:none;"></div>
-
-    <div class="card">
-        <div class="card-header"><h2 class="card-title"><?= $donateurToEdit ? 'Modifier' : 'Ajouter' ?> — donateur</h2></div>
-        <form id="donateurForm" method="POST" action="" class="form-stack">
-        <input type="hidden" name="id_donateur" value="<?= htmlspecialchars($donateurToEdit['id_donateur'] ?? '') ?>">
-
-        <label class="form-label-custom" for="nom">Nom complet :</label>
-        <input class="form-control-custom" type="text" id="nom" name="nom" value="<?= htmlspecialchars($donateurToEdit['nom'] ?? ($_POST['nom'] ?? '')) ?>" required>
-
-        <label class="form-label-custom" for="email">Email :</label>
-        <input class="form-control-custom" type="email" id="email" name="email" value="<?= htmlspecialchars($donateurToEdit['email'] ?? ($_POST['email'] ?? '')) ?>" required>
-
-        <label class="form-label-custom" for="telephone">Téléphone (8 chiffres) :</label>
-        <input class="form-control-custom" type="text" id="telephone" name="telephone" value="<?= htmlspecialchars($donateurToEdit['telephone'] ?? ($_POST['telephone'] ?? '')) ?>" required>
-
-        <div class="actions"><button type="submit" class="btn-custom btn-custom-primary">
-            <?= $donateurToEdit ? 'Mettre à jour le donateur' : 'Ajouter le donateur' ?>
-        </button>
-        <?php if ($donateurToEdit): ?>
-            <a class="btn-custom btn-custom-light" href="gestion_donateurs.php">Annuler</a>
-        <?php endif; ?>
-        </div>
-    </form>
-    </div>
-
-    <div class="card">
-        <div class="card-header"><h2 class="card-title">Liste des donateurs</h2></div>
-        <div class="table-responsive">
-        <table class="table-custom">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Nom</th>
-                <th>Email</th>
-                <th>Téléphone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if (empty($donateurs)): ?>
-                <tr><td colspan="5" class="text-center py-4">Aucun donateur enregistré.</td></tr>
-            <?php else: ?>
-                <?php foreach ($donateurs as $dn): ?>
-                    <tr>
-                        <td><?= htmlspecialchars($dn['id_donateur']) ?></td>
-                        <td><?= htmlspecialchars($dn['nom']) ?></td>
-                        <td><?= htmlspecialchars($dn['email']) ?></td>
-                        <td><?= htmlspecialchars($dn['telephone']) ?></td>
-                        <td>
-                            <a class="table-btn-action" title="Modifier" href="gestion_donateurs.php?edit=<?= $dn['id_donateur'] ?>"><i class="bi bi-pencil"></i></a>
-                            <a class="table-btn-action delete" title="Supprimer" href="gestion_donateurs.php?delete=<?= $dn['id_donateur'] ?>" onclick="return confirm('Supprimer ce donateur et ses dons associés ?');"><i class="bi bi-trash"></i></a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        </tbody>
-    </table>
         </div>
     </div>
-    </main>
+</div>
 
-    <script src="../assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script>
+document.getElementById('donateurForm').addEventListener('submit', function(e) {
+    const nom = document.getElementById('nom').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const tel = document.getElementById('telephone').value.trim();
+    const jsErrors = document.getElementById('js-errors');
+    let messages = [];
 
-    <script>
-        document.getElementById('donateurForm').addEventListener('submit', function(e) {
-            const nom = document.getElementById('nom').value.trim();
-            const email = document.getElementById('email').value.trim();
-            const tel = document.getElementById('telephone').value.trim();
-            const jsErrors = document.getElementById('js-errors');
-            let messages = [];
+    if (nom.length < 2) messages.push("Le nom doit contenir au moins 2 caractères.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) messages.push("L'email n'est pas valide.");
+    if (!/^[0-9]{8}$/.test(tel)) messages.push("Le téléphone doit contenir exactement 8 chiffres.");
 
-            if (nom.length < 2) messages.push("Le nom doit contenir au moins 2 caractères.");
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) messages.push("L'email n'est pas valide.");
-            if (!/^[0-9]{8}$/.test(tel)) messages.push("Le téléphone doit contenir exactement 8 chiffres.");
+    if (messages.length > 0) {
+        e.preventDefault();
+        jsErrors.style.display = 'block';
+        jsErrors.innerHTML = '<ul class="mb-0">' + messages.map(m => '<li>' + m + '</li>').join('') + '</ul>';
+    } else {
+        jsErrors.style.display = 'none';
+    }
+});
+</script>
 
-            if (messages.length > 0) {
-                e.preventDefault();
-                jsErrors.style.display = 'block';
-                jsErrors.innerHTML = '<ul>' + messages.map(m => '<li>' + m + '</li>').join('') + '</ul>';
-            } else {
-                jsErrors.style.display = 'none';
-            }
-        });
-    </script>
-
-</body>
-</html>
+<?php require_once __DIR__ . '/layout/footer.php'; ?>        

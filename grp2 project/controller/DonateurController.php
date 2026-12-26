@@ -52,7 +52,6 @@ class DonateurController
         return $errors;
     }
 
-    // Retourne l'ID du donateur inséré (ou 0 en cas d'échec)
     public function ajouterDonateur(Donateur $donateur): int
     {
         $db = Config::getConnexion();
