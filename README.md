@@ -1,400 +1,126 @@
-# GREEN TUNISIA — Documentation technique
+# GREEN TUNISIA
 
-Projet universitaire de deuxième année en informatique : application web de
-gestion et de découverte d’initiatives environnementales, complétée par GREEN
-AI, un assistant conversationnel consacré aux questions environnementales et
-adapté au contexte tunisien.
+Application web de gestion et de découverte d’initiatives environnementales en Tunisie, avec un espace public et un back-office réservé aux administrateurs.
 
-Cette documentation décrit les fonctionnalités effectivement présentes dans
-le code. Les possibilités indiquées comme améliorations ne sont pas
-implémentées.
+## 1. Technologies
 
-## 1. Objectifs et fonctionnalités du projet
+- **PHP 8.1+**, architecture MVC personnalisée, PDO et MariaDB.
+- **HTML, CSS et JavaScript** pour l’interface ; composants **Bootstrap**.
+- **Google Gemini** pour l’assistant environnemental GREEN AI.
 
-GREEN TUNISIA fournit :
+## 2. Les cinq modules
 
-- un espace public de découverte des partenaires (`/?page=partenaires`) et
-  des conventions (`/?page=conventions`) ;
-- des pages d’administration pour les partenaires, les conventions, les
-  utilisateurs, les rôles et les statistiques ;
-- une authentification avec mots de passe hachés ;
-- GREEN AI, accessible sans connexion, avec historique des conversations
-  conservé pour les visiteurs invités comme pour les utilisateurs connectés.
+1. **Bénévoles** — Inscription en ligne et profil lié au compte utilisateur. Côté administration : recherche, consultation, modification et suppression des profils.
+2. **Campagnes et participations** — Consultation et recherche des campagnes, détails et places disponibles. Les bénévoles peuvent s’inscrire, modifier ou annuler leur participation ; l’administration gère les campagnes, statuts, capacités et participations, avec exports CSV/PDF et statistiques.
+3. **Partenaires et conventions** — Consultation publique des partenaires et conventions ; gestion administrative des fiches et des dates de convention.
+4. **Dons et donateurs** — Formulaire public pour enregistrer un don financier, matériel ou en nature ; gestion des donateurs et des dons, classement et badges selon les montants. Aucun paiement en ligne n’est intégré.
+5. **Articles et communauté** — Articles classés par catégorie, recherche, filtres et tris ; vues, temps de lecture, notes et commentaires. L’administration gère articles, catégories et commentaires, avec téléversement d’images.
 
-L’application existante de gestion et ses contrôles d’accès sont conservés.
-Les pages d’administration restent réservées aux administrateurs.
+**Fonctions transversales :** authentification et rôles, gestion des utilisateurs, tableau de bord, statistiques générales et journal d’activité.
 
-## 2. Technologies et architecture
+## 3. Installation
 
-- **Serveur :** PHP 8.1 ou supérieur (syntaxe typée moderne, propriétés
-  `readonly` et type de retour `never`).
-- **Base de données :** MySQL/MariaDB. La configuration locale inspectée
-  utilise MariaDB 10.11.20.
-- **Accès aux données :** PDO, exceptions activées et requêtes préparées
-  natives.
-- **Interface :** HTML/PHP, CSS et JavaScript natif (`fetch`, sans rechargement
-  pendant les opérations du chat). Les ressources Bootstrap et les composants
-  du thème existant sont réutilisés.
-- **Serveur web local :** Apache/XAMPP ou serveur de développement PHP.
+1. Installer **XAMPP** avec PHP **8.1 ou supérieur**. Vérifier que les extensions PHP `pdo_mysql`, `curl` et `mbstring` sont activées.
+2. Cloner le dépôt dans le répertoire de travail, par exemple :
+   ```text
+   git clone <URL_DU_DEPOT> C:\xampp\htdocs\green-tunisia
+   ```
+3. Dans phpMyAdmin, créer une base **vide** nommée `green_tunisia`, puis la sélectionner.
+4. Importer `green_tunisia.sql` dans cette base.
 
-L’application suit une organisation MVC :
+**Vérification du dump :** `green_tunisia.sql` contient les 16 tables de l’application et les colonnes requises par le code actuel, notamment les évaluations/commentaires, les champs avancés des campagnes et participations, le lien bénévole-utilisateur et les deux tables d’historique GREEN AI. Une installation neuve ne nécessite **aucune migration**.
 
-```mermaid
-flowchart LR
-    Browser[Navigateur : HTML, CSS, JavaScript]
-    Router[public/index.php : routes]
-    ChatController[ChatbotController]
-    Repository[ChatConversation]
-    Database[(MySQL / MariaDB)]
-    AIService[AIService]
-    Gemini[Google Gemini Interactions API]
+La connexion utilise `config/database.php`. Si la configuration locale diffère, définir `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` et `DB_PASSWORD` dans l’environnement PHP.
 
-    Browser -->|GET chatbot| Router
-    Browser -->|POST JSON + CSRF| Router
-    Router --> ChatController
-    ChatController --> Repository
-    Repository --> Database
-    ChatController --> AIService
-    AIService -->|HTTPS + clé côté serveur| Gemini
-    AIService --> ChatController
-    ChatController -->|JSON| Browser
-```
+## 4. Lancement local
 
-Les fichiers principaux sont :
+Démarrer **MySQL** dans le panneau de contrôle XAMPP. Depuis la racine du projet, définir la clé Gemini dans le terminal qui lancera le serveur (remplacer le texte indicatif localement ; ne pas le commiter).
 
-| Rôle | Fichier |
-| --- | --- |
-| Routage web | `public/index.php` |
-| Initialisation de session, PDO et composants | `config/bootstrap.php` |
-| Configuration de la base | `config/database.php` |
-| Contrôleur du chatbot | `controllers/ChatbotController.php` |
-| Persistance des conversations | `models/ChatConversation.php` |
-| Client Gemini et identité de l’assistant | `services/AIService.php` |
-| Vue du chatbot | `views/chatbot/index.php` |
-| JavaScript et styles dédiés | `public/assets/js/chatbot.js`, `public/assets/css/chatbot.css` |
-| Migration de l’historique | `migrations/2026_12_22_create_chat_history.sql` |
-
-## 3. Architecture et intégration de GREEN AI
-
-Le navigateur envoie des requêtes JSON au serveur PHP. `ChatbotController`
-valide la requête, détermine le propriétaire de la conversation, persiste le
-message utilisateur, appelle `AIService`, puis sauvegarde et renvoie la réponse
-de l’assistant.
-
-`AIService` effectue une requête HTTPS `POST` à l’endpoint Google
-`https://generativelanguage.googleapis.com/v1beta/interactions`. Le corps JSON
-sépare les champs `model`, `system_instruction` et `input`. L’authentification
-utilise l’en-tête `x-goog-api-key`; la clé est lue par PHP depuis
-`GEMINI_API_KEY` et n’est jamais incluse dans le code du navigateur.
-
-Le service analyse les étapes `model_output` de la réponse et assemble leurs
-blocs textuels. Une réponse JSON invalide, une structure inattendue ou une
-sortie textuelle vide est traitée comme une erreur, et non comme une réponse
-valide.
-
-**Limite de contexte conversationnel :** l’historique persiste dans MySQL et
-peut être rouvert dans l’interface, mais le service envoie à Gemini uniquement
-le nouveau message et l’instruction système. Les messages précédents ne sont
-pas transmis dans la requête suivante ; le modèle ne dispose donc pas du
-contexte des anciens tours.
-
-## 4. Modèles, reprises et erreurs
-
-Les modèles sont configurables dans l’environnement du serveur :
-
-| Variable | Valeur par défaut |
-| --- | --- |
-| `GEMINI_PRIMARY_MODEL` | `gemini-4-hydrogen` |
-| `GEMINI_FALLBACK_MODEL` | `gemini-3.8-flash` |
-
-Le service retente au maximum **deux fois** une réponse HTTP 5xx, après des
-attentes exponentielles de 1 puis 2 secondes. Le modèle de secours est tenté
-uniquement si, après ces reprises, le modèle principal retourne HTTP 503. Il
-utilise la même politique de reprise. Les réponses HTTP 4xx, dont les erreurs
-d’authentification, de requête et de quota, ne déclenchent pas ces reprises.
-
-La connexion cURL a un délai maximal de connexion de 10 secondes et un délai
-maximal de 60 secondes par requête. Les diagnostics Gemini consignés sont
-limités au nom du modèle, au statut HTTP, au numéro d’erreur cURL et à la
-durée ; ni clé ni en-tête sensible ne sont consignés.
-
-Le contrôleur renvoie notamment :
-
-- **200** avec `conversation_id` et `reply` si la réponse est obtenue et
-  sauvegardée ;
-- **429** lorsque le service identifie une limite de débit ou un quota épuisé ;
-- **503** pour les indisponibilités du service ou les erreurs d’exécution
-  cURL/PHP ;
-- **400**, **403**, **413** ou **415** pour les erreurs de validation, de
-  CSRF, de taille ou de type de contenu.
-
-Les messages présentés à l’utilisateur sont volontairement génériques.
-L’interface n’affiche pas le détail interne des erreurs du fournisseur.
-
-## 5. Identité environnementale et langues
-
-L’instruction système est définie dans `AIService` et envoyée séparément de la
-saisie. Elle demande à GREEN AI de :
-
-- se concentrer sur le climat, l’eau, la biodiversité, la pollution, les
-  déchets, l’énergie et les pratiques durables ;
-- prioriser la Tunisie lorsque c’est pertinent ;
-- répondre dans la langue de l’utilisateur en **français, arabe ou anglais** ;
-- proposer des conseils pratiques et reconnaître les incertitudes ;
-- ne pas inventer des statistiques, lois, références ou informations
-  d’actualité ;
-- rediriger poliment les demandes sans rapport avec l’environnement.
-
-L’instruction oriente les réponses, mais ne garantit pas l’absence d’erreurs.
-L’interface rappelle à l’utilisateur de vérifier les informations
-importantes.
-
-## 6. Routes et responsabilités
-
-`public/index.php` déclare `chatbot` et `chatbot_api` comme routes publiques,
-sans retirer les protections des autres pages.
-
-| Route | Méthode / rôle |
-| --- | --- |
-| `/?page=chatbot` | `GET` : affiche la page, crée ou récupère le jeton CSRF. |
-| `/?page=chatbot_api` | `POST` JSON : point d’entrée des opérations du chat. |
-
-Les actions prises en charge par l’API sont `send`, `list`, `load` et
-`delete`. L’interface utilise `fetch()` avec les cookies de session et le
-jeton CSRF ; elle crée des bulles distinctes pour l’utilisateur et
-l’assistant, affiche un indicateur de chargement et permet de démarrer une
-nouvelle conversation.
-
-- **`ChatbotController`** : validation et CSRF, sélection de l’identité
-  propriétaire, orchestration du service et de la persistance, codes HTTP et
-  réponses JSON.
-- **`ChatConversation`** : création, ajout, liste, lecture et suppression
-  d’éléments de conversation, toujours filtrés par propriétaire.
-- **`AIService`** : configuration des modèles, instruction système, cURL,
-  reprises, secours, journalisation minimale et extraction de texte.
-
-## 7. Schéma de l’historique
-
-La migration ajoute uniquement `chat_conversations` et `chat_messages`.
-L’inspection du schéma local MariaDB confirme les définitions suivantes :
-
-### `chat_conversations`
-
-| Colonne | Type / règle |
-| --- | --- |
-| `id` | `BIGINT UNSIGNED`, clé primaire, auto-incrémentée |
-| `user_id` | `INT`, nullable ; référence `utilisateur.id_user` |
-| `session_id_hash` | `CHAR(64)` ASCII avec collation binaire, nullable |
-| `title` | `VARCHAR(160)`, obligatoire |
-| `created_at` | `DATETIME`, valeur par défaut courante |
-| `updated_at` | `DATETIME`, actualisé automatiquement |
-
-Un contrôle `CHECK` impose un seul propriétaire : soit `user_id`, soit
-`session_id_hash`. Les index `idx_chat_conversations_user_updated` et
-`idx_chat_conversations_session_updated` accélèrent la liste par propriétaire.
-La suppression d’un utilisateur supprime ses conversations via
-`ON DELETE CASCADE`.
-
-### `chat_messages`
-
-| Colonne | Type / règle |
-| --- | --- |
-| `id` | `BIGINT UNSIGNED`, clé primaire, auto-incrémentée |
-| `conversation_id` | `BIGINT UNSIGNED`, référence à la conversation |
-| `sender_role` | `ENUM('user', 'assistant')` |
-| `content` | `MEDIUMTEXT`, obligatoire |
-| `created_at` | `DATETIME`, valeur par défaut courante |
-
-L’index `idx_chat_messages_conversation_created` facilite la lecture ordonnée.
-La clé étrangère `fk_chat_messages_conversation` supprime les messages en
-cascade lorsque la conversation est supprimée.
-
-```mermaid
-erDiagram
-    UTILISATEUR o|--o{ CHAT_CONVERSATIONS : "possède si connecté"
-    CHAT_CONVERSATIONS ||--o{ CHAT_MESSAGES : contient
-    CHAT_CONVERSATIONS {
-        bigint id PK
-        int user_id FK "nullable"
-        char session_id_hash "nullable, SHA-256"
-        varchar title
-        datetime created_at
-        datetime updated_at
-    }
-    CHAT_MESSAGES {
-        bigint id PK
-        bigint conversation_id FK
-        enum sender_role
-        mediumtext content
-        datetime created_at
-    }
-```
-
-Un visiteur invité est identifié par le SHA-256 de son identifiant de session
-PHP ; l’identifiant brut n’est pas stocké dans la table. Un utilisateur
-connecté est identifié par son `user_id`, et la colonne de session est alors
-nulle. Les requêtes du modèle limitent lecture, écriture et suppression à
-l’identité courante. L’historique invité n’est pas transféré automatiquement
-lors d’une connexion, notamment parce que l’identifiant de session est
-régénéré par l’authentification.
-
-Le titre est dérivé du premier message utilisateur : espaces normalisés,
-limite de 160 caractères. Lorsqu’une erreur IA survient, le message utilisateur
-peut rester enregistré sans réponse ; il est alors visible dans l’historique.
-
-## 8. Sécurité et validation
-
-- La clé Gemini est une variable d’environnement côté serveur ; elle ne doit
-  être ni commitée, ni placée dans une vue ou un fichier accessible au
-  navigateur.
-- La page génère un jeton CSRF aléatoire associé à la session. Les requêtes API
-  le transmettent dans `X-CSRF-Token` ; le serveur le compare avec
-  `hash_equals()`.
-- Le corps doit être du JSON et ne peut dépasser **16 384 octets**. Un message
-  non vide, encodé en UTF-8, est limité à **2 000 caractères**.
-- Les opérations SQL de l’historique utilisent PDO et des requêtes préparées.
-- Le HTML de l’historique est rendu avec `textContent` côté navigateur ; le
-  contenu d’une conversation n’est pas interprété comme du HTML.
-- Les journaux de diagnostic Gemini ne contiennent ni clé API, ni en-tête
-  d’authentification, ni corps de requête.
-
-La variable doit être accessible au **processus PHP web**, pas seulement à un
-terminal CLI. Après l’ajout ou la modification des variables d’environnement
-Windows, redémarrer Apache (ou fermer puis relancer le serveur PHP depuis un
-terminal qui hérite des variables). La présence de la clé dans PHP CLI ne
-prouve pas sa présence dans le processus du serveur web.
-
-## 9. Installation sur un autre ordinateur
-
-### Prérequis
-
-1. Installer XAMPP ou PHP 8.1+ avec les extensions PDO MySQL et cURL activées,
-   ainsi qu’un serveur MySQL/MariaDB compatible.
-2. Utiliser un serveur web dont le processus PHP peut accéder aux variables
-   d’environnement requises.
-3. Configurer la clé Gemini auprès de Google AI Studio ; ne pas l’écrire dans
-   le dépôt.
-
-### Mise en place
-
-1. Copier le projet dans le répertoire web, par exemple
-   `C:\xampp\htdocs\green-tunisia1`.
-2. Créer la base `green_tunisia` et y importer le schéma de base historique de
-   l’application. **Ce dépôt ne contient pas de dump complet de ce schéma** :
-   il faut obtenir l’export SQL de la base de départ auprès du responsable du
-   projet ou depuis une installation existante. La migration fournie concerne
-   uniquement l’historique GREEN AI et ne remplace pas ce schéma de base.
-3. Configurer la base si les paramètres locaux par défaut ne conviennent pas :
-   `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` et `DB_PASSWORD`. Les valeurs
-   par défaut sont `127.0.0.1`, `3306`, `green_tunisia`, `root` et un mot de
-   passe vide ; utiliser un compte protégé hors environnement local.
-4. Dans phpMyAdmin, sélectionner `green_tunisia`, importer
-   `migrations/2026_12_22_create_chat_history.sql`, puis vérifier que
-   `chat_conversations` et `chat_messages` existent. **Ne pas réimporter la
-   migration si les tables existent déjà.**
-5. Définir `GEMINI_API_KEY` dans l’environnement Windows du serveur. Les
-   variables facultatives `GEMINI_PRIMARY_MODEL` et
-   `GEMINI_FALLBACK_MODEL` permettent de modifier les modèles.
-6. Redémarrer le serveur web pour qu’il hérite des variables.
-7. Pour créer le premier administrateur, ouvrir `/setup.php`. Cette page est
-   utilisable uniquement lorsque la table des utilisateurs est vide ; le mot
-   de passe est haché par `password_hash()`. Une fois l’initialisation faite,
-   utiliser `/?page=login`.
-8. Ouvrir `/?page=chatbot` pour accéder à GREEN AI, y compris sans connexion.
-
-Le serveur PHP de développement peut être démarré depuis la racine du projet
-avec :
-
+**PowerShell :**
 ```powershell
-& 'C:\xampp\php\php.exe' -S localhost:8080 -t public
+$env:GEMINI_API_KEY = "VOTRE_CLE_GEMINI"
+& 'C:\xampp\php\php.exe' -S localhost:8000 -t public
 ```
 
-L’URL locale correspondante est `http://localhost:8080/?page=chatbot`. Pour
-Apache, vérifier que la réécriture définie dans `.htaccess` est activée et que
-le document root ou la configuration Apache expose correctement le routeur
-`public/index.php`.
-
-## 10. Tests et résultats vérifiés
-
-Depuis PowerShell, à la racine du projet :
-
-```powershell
-& 'C:\xampp\php\php.exe' .\tests\chat_history.php
-& 'C:\xampp\php\php.exe' .\tests\chatbot_controller.php
-& 'C:\xampp\php\php.exe' .\tests\ai_service_identity.php
-& 'C:\xampp\php\php.exe' .\tests\ai_service_retries.php
+**Git Bash :**
+```bash
+export GEMINI_API_KEY="VOTRE_CLE_GEMINI"
+/c/xampp/php/php.exe -S localhost:8000 -t public
 ```
 
-- `chat_history.php` utilise la vraie base configurée : création, messages,
-  lecture, isolation utilisateur/session, suppression et cascade. Il requiert
-  la migration et au moins un compte existant.
-- `chatbot_controller.php` utilise la base réelle et un transport IA simulé ;
-  il vérifie le contrôleur, les validations, l’accès propriétaire et le cas
-  d’indisponibilité Gemini.
-- `ai_service_identity.php` et `ai_service_retries.php` sont des tests
-  simulés ; ils vérifient l’instruction système dans les trois langues,
-  l’orientation hors sujet, les reprises, les délais et le secours.
-- Ces quatre scripts ont été exécutés avec succès lors des vérifications du
-  projet. Des essais navigateur avec IA simulée ont également vérifié
-  l’envoi, plusieurs conversations, les titres, le rechargement, la
-  réouverture, la suppression, l’isolation et l’affichage mobile. Les données
-  temporaires de ces essais ont été nettoyées.
+Ouvrir ensuite <http://localhost:8000/>. Apache n’est pas nécessaire avec ce serveur PHP intégré.
 
-Un essai réel facultatif appelle Google, peut consommer quota et dépend de la
-disponibilité du fournisseur :
+## 5. Routes
 
-```powershell
-& 'C:\xampp\php\php.exe' .\tests\gemini_interactions.php
-```
+Les actions de formulaire sont envoyées en `POST` sur la même URL ; elles ne constituent pas des routes distinctes. Les pages d’administration exigent le rôle administrateur.
 
-Le script est destiné au terminal et affiche la réponse ou une erreur sûre.
-Ne pas exécuter ce test comme substitut aux tests simulés lors de chaque
-validation.
+| URL | Description | Accès |
+|---|---|---|
+| `/` | Accueil (partenaires ; tableau de bord pour un administrateur connecté) | Public |
+| `/?page=login` | Connexion | Public |
+| `/?page=logout` | Déconnexion | Public |
+| `/?page=register` | Inscription bénévole | Public |
+| `/?page=partenaires` | Liste publique des partenaires | Public |
+| `/?page=conventions` | Liste publique des conventions | Public |
+| `/?page=faire_don` | Enregistrer un don public | Public |
+| `/?page=articles` | Liste et recherche d’articles | Public |
+| `/?page=article&id={id}` | Lire, noter ou commenter un article | Public |
+| `/?page=campagnes` | Liste et recherche de campagnes | Public |
+| `/?page=campagne&id={id}` | Détail d’une campagne | Public |
+| `/?page=chatbot` | Interface GREEN AI | Public |
+| `/?page=chatbot_api` | API JSON GREEN AI (`POST`) | Public |
+| `/?page=dashboard` | Tableau de bord | Admin |
+| `/?page=users` | Liste et gestion des utilisateurs | Admin |
+| `/?page=user_create` | Créer un utilisateur | Admin |
+| `/?page=user_edit&id={id}` | Modifier un utilisateur | Admin |
+| `/?page=user_show&id={id}` | Consulter un utilisateur | Admin |
+| `/?page=roles` | Gérer les rôles | Admin |
+| `/?page=statistics` | Statistiques générales | Admin |
+| `/?page=statistiques_benevoles` | Statistiques bénévoles | Admin |
+| `/?page=gestion_partenaires` | Gérer les partenaires | Admin |
+| `/?page=gestion_conventions` | Gérer les conventions | Admin |
+| `/?page=gestion_benevoles` | Gérer les bénévoles | Admin |
+| `/?page=benevole_create` | Créer un bénévole | Admin |
+| `/?page=benevole_edit&id={id}` | Modifier un bénévole | Admin |
+| `/?page=gestion_participations` | Gérer les participations | Admin |
+| `/?page=participation_create` | Ajouter une participation | Admin |
+| `/?page=participation_edit&id={id}` | Modifier une participation | Admin |
+| `/?page=export_participations_pdf` | Export PDF de l’historique de participations | Admin |
+| `/?page=export_participations_csv` | Export CSV des participations | Admin |
+| `/?page=gestion_campagnes` | Gérer les campagnes | Admin |
+| `/?page=campagne_create` | Créer une campagne | Admin |
+| `/?page=campagne_edit&id={id}` | Modifier une campagne | Admin |
+| `/?page=gestion_donateurs` | Gérer les donateurs | Admin |
+| `/?page=gestion_dons` | Gérer les dons | Admin |
+| `/?page=gestion_articles` | Gérer les articles | Admin |
+| `/?page=article_create` | Créer un article | Admin |
+| `/?page=article_edit&id={id}` | Modifier un article | Admin |
+| `/?page=gestion_categories` | Gérer les catégories | Admin |
+| `/?page=gestion_commentaires` | Modérer les commentaires | Admin |
+| `/?page=mes_participations` | Gérer ses inscriptions aux campagnes | Bénévole |
+| `/?page=export_mes_participations_csv` | Exporter ses participations en CSV | Bénévole |
+| `/?page=profil` | Consulter et modifier son profil | Connecté |
 
-### Résultats réels de l’intégration Gemini
+Les pages bénévoles requièrent un compte lié à un profil bénévole. Toute valeur `page` inconnue affiche la page 404.
 
-Lors d’un essai réel contrôlé daté du **22 décembre 2026**, l’API a fini par
-répondre avec `gemini-3.8-flash`, après des HTTP 503 du modèle principal
-`gemini-4-hydrogen` et un 503 initial du modèle de secours. La réponse finale
-était HTTP 200 ; la durée totale observée était d’environ **63,7 secondes**.
-Cela confirme un succès réel ponctuel, pas une disponibilité garantie.
+## 6. Comptes et accès
 
-Lors d’un diagnostic web ultérieur le même jour, une requête vers l’API
-chatbot a échoué en **14 ms** avec HTTP 503. Le processus de serveur PHP
-inspecté était `cli-server` et ne pouvait pas lire `GEMINI_API_KEY`, alors que
-PHP CLI le pouvait. La requête n’a donc jamais atteint Gemini. Avant une
-démonstration, vérifier que la variable est disponible au processus web et
-prévoir une réponse lente ou une indisponibilité du fournisseur.
+- **Bénévole :** créer un compte depuis `/?page=register`, puis se connecter via `/?page=login`. L’inscription attribue le rôle bénévole, jamais le rôle administrateur.
+- **Administrateur :** `/setup.php` permet de créer le premier compte admin uniquement si la table `utilisateur` est vide. Le dump contient des données de comptes ; après son import, utiliser un compte admin existant ou demander à un administrateur de créer/attribuer le rôle depuis la gestion des utilisateurs.
 
-## 11. Limites et améliorations futures
+## 7. GREEN AI
 
-### Limites actuelles
+GREEN AI répond sur les sujets environnementaux, en français, arabe ou anglais, avec une priorité au contexte tunisien. Il utilise `GEMINI_API_KEY`, configurée côté serveur.
 
-- La disponibilité et la latence de Gemini dépendent du fournisseur et du
-  modèle : des HTTP 503 et une réponse dépassant une minute ont été observés.
-- Le secours est déclenché par HTTP 503 après les reprises du modèle principal,
-  pas par toute erreur de transport ou tout statut 5xx.
-- Le contexte des messages précédents n’est pas envoyé à Gemini, même si
-  l’historique est persisté et affichable.
-- Les conversations invitées appartiennent à une session PHP et ne sont pas
-  migrées vers un compte lors de la connexion.
-- Les tests d’intégration nécessitent une base locale et un compte utilisateur
-  déjà présent ; le jeu de comptes de la machine de développement n’en
-  contenait qu’un lors des tests.
-- Un test Gemini réel valide le fournisseur à un instant donné uniquement.
+- Délai cURL : connexion **10 s**, requête **120 s** ; limite d’exécution PHP relevée à **750 s** pour l’appel IA.
+- Jusqu’à **2 reprises** sur les réponses HTTP 5xx, après 1 puis 2 secondes ; modèle de secours uniquement après un HTTP 503 du modèle principal.
+- Message limité à **2 000 caractères** (requête JSON : **16 384 octets**).
+- L’historique est conservé, mais les messages précédents ne sont pas transmis au modèle : chaque réponse est générée sans contexte des tours antérieurs. L’assistant ne garantit ni exactitude ni actualité et ne remplace pas une source officielle.
 
-### Non implémenté — pistes d’évolution
+## 8. Équipe
 
-- Transmettre un contexte conversationnel sélectionné au modèle.
-- Ajouter une recherche documentaire/RAG, qui n’est pas présente.
-- Transférer de manière contrôlée l’historique invité après connexion.
-- Améliorer l’observabilité et la stratégie de délai pour les réponses lentes.
-
-Ces pistes ne font pas partie des fonctionnalités actuellement garanties.
-
-## 12. Documentation Google Gemini
-
-- [Interactions API — guide](https://ai.google.dev/gemini-api/docs/interactions)
-- [Interactions API — référence de création](https://aistudio.google.com/api-reference/interactions-api/create-interaction)
-- [Catalogue des modèles Gemini](https://ai.google.dev/gemini-api/docs/models)
-- [Gestion des clés API Gemini](https://ai.google.dev/gemini-api/docs/api-key)
+- Étudiant·e 1 — **[Nom à compléter]** — Module : Bénévoles
+- Étudiant·e 2 — **[Nom à compléter]** — Module : Campagnes et participations
+- Étudiant·e 3 — **[Nom à compléter]** — Module : Partenaires et conventions
+- Étudiant·e 4 — **[Nom à compléter]** — Module : Dons et donateurs
+- Étudiant·e 5 — **[Nom à compléter]** — Module : Articles et communauté
